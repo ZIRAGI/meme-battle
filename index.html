@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>МЕМНАЯ БИТВА</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Nunito',sans-serif;background:#0F0F1A;color:#fff;min-height:100vh;overflow-x:hidden}
+
+/* Background glow */
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 30% 20%,#6C5CE715 0%,transparent 50%),radial-gradient(ellipse at 70% 80%,#00CEC910 0%,transparent 50%);pointer-events:none;z-index:0}
+
+/* Screens */
+.screen{position:relative;z-index:1;min-height:100vh;display:none}
+.screen.active{display:flex;flex-direction:column}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.fade-in{animation:fadeIn .4s ease-out}
+.scale-in{animation:scaleIn .4s ease-out}
+
+/* Cover */
+.cover{align-items:center;justify-content:center;text-align:center;padding:20px}
+.cover h1{font-size:clamp(40px,8vw,72px);font-weight:900;color:#FDCB6E;text-shadow:0 4px 0 #FF00AA40,0 8px 30px rgba(253,203,110,.3);letter-spacing:2px}
+.cover .subtitle{font-size:clamp(16px,3vw,22px);color:#fff8;margin:12px 0 30px}
+.cover .rainbow{width:300px;height:4px;border-radius:2px;margin:16px auto;background:linear-gradient(90deg,#00CEC9,#FD79A8,#FDCB6E,#55EFC4,#FF7675)}
+.btn-start{padding:16px 48px;font-size:22px;font-weight:900;border:none;border-radius:16px;background:#FDCB6E;color:#1A1A2E;cursor:pointer;transition:all .2s;box-shadow:0 4px 20px rgba(253,203,110,.4)}
+.btn-start:hover{transform:scale(1.05)}
+.btn-start:active{transform:scale(0.95)}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:24px}
+.dot{width:12px;height:12px;border-radius:50%}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:8px}
+.team-badge{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#2A2A35;transition:all .3s;white-space:nowrap}
+.team-badge.active{background:rgba(0,206,201,.15);border:1px solid #00CEC9}
+.team-badge.team2.active{background:rgba(253,121,168,.15);border:1px solid #FD79A8}
+.team-badge .name{font-size:12px;font-weight:700}
+.team-badge .score{font-size:24px;font-weight:900}
+.header-title{text-align:center}
+.header-title h2{font-size:clamp(16px,4vw,24px);font-weight:900;color:#FDCB6E;letter-spacing:1px}
+.header-title p{font-size:11px;color:#fff4}
+
+/* Board */
+.board{flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;max-width:1200px;width:100%;margin:0 auto}
+.board-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.cat-header{padding:12px 4px;border-radius:12px;text-align:center;font-size:clamp(11px,2vw,16px);font-weight:800;background:#2A2A35;border:2px solid}
+.cell{aspect-ratio:16/10;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,4vw,32px);font-weight:900;cursor:pointer;transition:all .2s;background:#2A2A35;border:2px solid}
+.cell:hover:not(.done){transform:scale(1.05)}
+.cell:active:not(.done){transform:scale(0.95)}
+.cell.done{opacity:.3;cursor:not-allowed;border-color:#2A2A35!important;color:#55EFC4!important;font-size:28px}
+
+/* Question Screen */
+.q-screen{padding:16px;max-width:900px;width:100%;margin:0 auto}
+.q-bar{height:6px;border-radius:3px;background:#2A2A35;margin-bottom:12px;overflow:hidden}
+.q-bar-fill{height:100%;border-radius:3px;transition:width 1s linear}
+.q-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:12px;background:#2A2A35;border:1px solid;margin-bottom:20px;font-size:14px;font-weight:700}
+.q-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.q-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;margin-bottom:20px;border:2px solid}
+.q-text{font-size:clamp(22px,4vw,36px);font-weight:700;line-height:1.4;margin-bottom:20px}
+.q-timer{font-size:56px;font-weight:900;margin-bottom:16px;transition:color .3s}
+.q-hint{font-size:14px;color:#fff3;margin-bottom:20px}
+
+/* Answer block */
+.answer-box{width:100%;max-width:600px;padding:16px 20px;border-radius:16px;background:rgba(42,42,53,.6);border:2px solid;margin-bottom:20px;text-align:left;display:none}
+.answer-box.show{display:block;animation:fadeIn .3s ease-out}
+.answer-label{font-size:12px;font-weight:700;margin-bottom:4px}
+.answer-text{font-size:20px;font-weight:700;color:#FDCB6E}
+
+/* Buttons */
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{padding:14px 28px;border:none;border-radius:14px;font-size:18px;font-weight:800;cursor:pointer;transition:all .2s}
+.btn:hover{transform:scale(1.05)}
+.btn:active{transform:scale(0.95)}
+.btn-correct{background:#55EFC4;color:#1A1A2E}
+.btn-wrong{background:#FF7675;color:#fff}
+.btn-answer{background:rgba(255,255,255,.1);color:#fff;display:flex;align-items:center;gap:8px}
+
+/* Final */
+.final{align-items:center;justify-content:center;text-align:center;padding:20px}
+.final h1{font-size:clamp(36px,7vw,64px);font-weight:900;margin-bottom:8px}
+.final .winner-text{font-size:clamp(20px,4vw,32px);font-weight:700;margin-bottom:30px}
+.final-scores{display:flex;align-items:center;gap:30px;margin-bottom:30px}
+.final-team{text-align:center}
+.final-team .t-name{font-size:14px;font-weight:700;margin-bottom:4px}
+.final-team .t-score{font-size:48px;font-weight:900}
+
+/* Back button */
+.back-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff6;border:none;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:16px}
+.back-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+
+/* Confetti canvas */
+#confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:100}
+
+/* Responsive */
+@media(max-width:600px){
+  .header{flex-wrap:wrap}
+  .header-title{order:-1;width:100%;margin-bottom:8px}
+  .board-row{gap:5px}
+  .cell{border-radius:8px}
+  .cat-header{padding:8px 2px;border-radius:8px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<!-- COVER -->
+<div class="screen cover active" id="cover">
+  <div style="font-size:80px;margin-bottom:16px">🏆</div>
+  <h1>МЕМНАЯ БИТВА</h1>
+  <div class="rainbow"></div>
+  <p class="subtitle">Своя игра для детей • 5 категорий • 25 вопросов</p>
+  <button class="btn-start" onclick="goBoard()">НАЧАТЬ ИГРУ!</button>
+  <div class="dots">
+    <div class="dot" style="background:#00CEC9"></div>
+    <div class="dot" style="background:#FD79A8"></div>
+    <div class="dot" style="background:#FDCB6E"></div>
+    <div class="dot" style="background:#55EFC4"></div>
+    <div class="dot" style="background:#FF7675"></div>
+  </div>
+</div>
+
+<!-- BOARD -->
+<div class="screen" id="board">
+  <div class="header">
+    <div class="team-badge" id="team1badge">
+      <span class="name" style="color:#00CEC9">Команда 1</span>
+      <span class="score" id="score1">0</span>
+    </div>
+    <div class="header-title">
+      <h2>МЕМНАЯ БИТВА</h2>
+      <p id="progress">0 / 25</p>
+    </div>
+    <div class="team-badge team2" id="team2badge">
+      <span class="name" style="color:#FD79A8">Команда 2</span>
+      <span class="score" id="score2">0</span>
+    </div>
+  </div>
+  <div class="board" id="boardGrid"></div>
+  <div style="text-align:center;margin:8px 0">
+    <button class="back-btn" onclick="resetGame()">↻ Начать заново</button>
+  </div>
+</div>
+
+<!-- QUESTION -->
+<div class="screen q-screen" id="question">
+  <div class="q-bar"><div class="q-bar-fill" id="timerBar"></div></div>
+  <div class="q-badge" id="qBadge"><span id="qCat">Категория</span> • <span id="qPoints">100</span> БАЛЛОВ</div>
+  <div class="q-content">
+    <div class="q-icon" id="qIcon">?</div>
+    <div class="q-text" id="qText">Вопрос</div>
+    <div class="q-timer" id="qTimer">30</div>
+    <div class="q-hint">★ 30 секунд на обсуждение ★</div>
+    <div class="answer-box" id="answerBox">
+      <div class="answer-label" id="answerLabel">★ ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+      <div class="answer-text" id="answerText">Ответ</div>
+    </div>
+    <div id="actionButtons">
+      <button class="btn btn-answer" onclick="showAnswer()">👁 Показать ответ</button>
+    </div>
+    <button class="back-btn" onclick="goBoard()">← Назад к полю</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="screen final" id="final">
+  <div style="font-size:80px;margin-bottom:16px">🎉</div>
+  <h1 id="finalTitle">ИГРА ОКОНЧЕНА!</h1>
+  <div class="winner-text" id="winnerText">Ничья!</div>
+  <div class="final-scores">
+    <div class="final-team">
+      <div class="t-name" style="color:#00CEC9">Команда 1</div>
+      <div class="t-score" id="finalScore1">0</div>
+    </div>
+    <div style="font-size:28px;font-weight:900;color:#fff3">VS</div>
+    <div class="final-team">
+      <div class="t-name" style="color:#FD79A8">Команда 2</div>
+      <div class="t-score" id="finalScore2">0</div>
+    </div>
+  </div>
+  <button class="btn-start" onclick="resetGame()">🔄 Играть снова</button>
+</div>
+
+<script>
+// ===== DATA =====
+const CATS = [
+  {id:'smesh',name:'СМЕШАРИКИ',color:'#00CEC9',questions:[
+    {id:'s100',points:100,q:'Какой Смешарик — розовый поросёнок, который любит красивые вещи?',a:'Нюша'},
+    {id:'s200',points:200,q:'Какой Смешарик — синий кролик, который носит морковку?',a:'Крош'},
+    {id:'s300',points:300,q:'Какой Смешарик — чёрный ворон, который рассказывает истории?',a:'Кар-Карыч'},
+    {id:'s400',points:400,q:'Какой Смешарик — ёжик в красной шапке с белой звёздочкой?',a:'Ёжик'},
+    {id:'s500',points:500,q:'Какой Смешарик — мишка, который сажает картошку и печёт пироги?',a:'Копатыч'},
+  ]},
+  {id:'mc',name:'МАЙНКРАФТ',color:'#FD79A8',questions:[
+    {id:'mc100',points:100,q:'Какой инструмент нужен, чтобы добыть алмазы из руды?',a:'Железная или алмазная кирка'},
+    {id:'mc200',points:200,q:'Какой материал нужен для создания портала в ад?',a:'Обсидиан'},
+    {id:'mc300',points:300,q:'Какой зелёный моб шипит и взрывается рядом с игроком?',a:'Крипер'},
+    {id:'mc400',points:400,q:'Какое существо торгует золотыми яблоками в деревне?',a:'Деревенский житель (клерик)'},
+    {id:'mc500',points:500,q:'Сколько блоков обсидиана нужно для рамки портала в Край?',a:'12 блоков'},
+  ]},
+  {id:'memes',name:'ТИКТОК',color:'#FDCB6E',questions:[
+    {id:'me100',points:100,q:'Из какого сериала мем «Оно тебе надо?» с усатым дедушкой?',a:'«Сваты»'},
+    {id:'me200',points:200,q:'Какие две цифры стали главным мемом 2025 года?',a:'«6 7»'},
+    {id:'me300',points:300,q:'Какой мем показывает собаку в горящем доме с чашкой кофе?',a:'This is Fine'},
+    {id:'me400',points:400,q:'Из какого шоу мем «Ты адекватная?» с грозной женщиной?',a:'«Баловники сквад»'},
+    {id:'me500',points:500,q:'Какой мем 2025 года с ИИ-картинками: крокодил-самолёт, акула в кедах?',a:'Итальянский брейнрот'},
+  ]},
+  {id:'mult',name:'МУЛЬТИКИ',color:'#55EFC4',questions:[
+    {id:'m100',points:100,q:'Как зовут лучшего друга Губки Боба, который живёт под камнем?',a:'Патрик'},
+    {id:'m200',points:200,q:'В «Гадком я» как называются маленькие жёлтые помощники Грю?',a:'Миньоны'},
+    {id:'m300',points:300,q:'В «Трёх котах» как зовут серого котёнка, который любит рисовать?',a:'Компот'},
+    {id:'m400',points:400,q:'В «Зверополис» кем работает главная героиня Джуди Хопс?',a:'Полицейским'},
+    {id:'m500',points:500,q:'Какой зелёный огр живёт в болоте и любит тишину?',a:'Шрек'},
+  ]},
+  {id:'games',name:'ИГРЫ',color:'#FF7675',questions:[
+    {id:'g100',points:100,q:'В какой игре игроки выполняют задания, а предатель их саботирует?',a:'Among Us'},
+    {id:'g200',points:200,q:'В Brawl Stars какая девочка призывает огромного медведя?',a:'Нита'},
+    {id:'g300',points:300,q:'В Roblox DOORS как зовут чёрного монстра с одним глазом?',a:'Seek'},
+    {id:'g400',points:400,q:'В Brawl Stars какая девушка стреляет тремя стрелами?',a:'Шелли'},
+    {id:'g500',points:500,q:'В Майнкрафте какой предмет нужен, чтобы приручить волка?',a:'Кость'},
+  ]},
+];
+
+const TOTAL = 25;
+
+// ===== STATE =====
+let answered = new Set();
+let scores = [0,0];
+let currentPlayer = 0;
+let currentQ = null;
+let timerVal = 30;
+let timerInterval = null;
+
+// ===== NAVIGATION =====
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(id).classList.add('fade-in');
+}
+
+function goBoard(){clearTimer();showScreen('board');renderBoard();}
+function goCover(){showScreen('cover');}
+
+// ===== BOARD =====
+function renderBoard(){
+  const grid = document.getElementById('boardGrid');
+  let html = '<div class="board-row">';
+  CATS.forEach(cat=>{
+    html += `<div class="cat-header" style="border-color:${cat.color};color:${cat.color}">${cat.name}</div>`;
+  });
+  html += '</div>';
+  [100,200,300,400,500].forEach(pts=>{
+    html += '<div class="board-row">';
+    CATS.forEach(cat=>{
+      const q = cat.questions.find(x=>x.points===pts);
+      const done = answered.has(q.id);
+      html += `<div class="cell ${done?'done':''}" style="border-color:${cat.color}40;color:${cat.color}" ${done?'':'onclick="openQ(\''+cat.id+'\','+pts+')"'}>${done?'✓':pts}</div>`;
+    });
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+  document.getElementById('score1').textContent = scores[0];
+  document.getElementById('score2').textContent = scores[1];
+  document.getElementById('team1badge').className = 'team-badge' + (currentPlayer===0?' active':'');
+  document.getElementById('team2badge').className = 'team-badge team2' + (currentPlayer===1?' active':'');
+  document.getElementById('progress').textContent = answered.size + ' / ' + TOTAL;
+}
+
+// ===== QUESTION =====
+function openQ(catId,points){
+  const cat = CATS.find(c=>c.id===catId);
+  const q = cat.questions.find(x=>x.points===points);
+  if(answered.has(q.id)) return;
+  currentQ = {cat,q};
+  timerVal = 30;
+
+  document.getElementById('qCat').textContent = cat.name;
+  document.getElementById('qPoints').textContent = q.points;
+  document.getElementById('qBadge').style.borderColor = cat.color;
+  document.getElementById('qBadge').style.color = cat.color;
+  document.getElementById('qIcon').style.borderColor = cat.color;
+  document.getElementById('qIcon').style.color = cat.color;
+  document.getElementById('qIcon').style.background = cat.color + '15';
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qTimer').textContent = timerVal;
+  document.getElementById('qTimer').style.color = '#55EFC4';
+  document.getElementById('answerBox').className = 'answer-box';
+  document.getElementById('answerBox').style.borderColor = cat.color + '40';
+  document.getElementById('answerLabel').style.color = cat.color;
+  document.getElementById('answerText').textContent = q.a;
+  document.getElementById('actionButtons').innerHTML = '<button class="btn btn-answer" onclick="showAnswer()">👁 Показать ответ</button>';
+
+  showScreen('question');
+  startTimer();
+}
+
+function startTimer(){
+  clearTimer();
+  timerInterval = setInterval(()=>{
+    timerVal--;
+    document.getElementById('qTimer').textContent = timerVal;
+    const pct = (timerVal/30)*100;
+    const bar = document.getElementById('timerBar');
+    bar.style.width = pct + '%';
+
+    let color = '#55EFC4';
+    if(timerVal<=10){color='#FF7675';bar.style.background=color;document.getElementById('qTimer').style.color=color}
+    else if(timerVal<=20){color='#FDCB6E';bar.style.background=color;document.getElementById('qTimer').style.color=color}
+    else{bar.style.background=color;document.getElementById('qTimer').style.color=color}
+
+    if(timerVal<=0){clearTimer();}
+  },1000);
+}
+function clearTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}}
+
+function showAnswer(){
+  clearTimer();
+  document.getElementById('answerBox').className = 'answer-box show';
+  document.getElementById('actionButtons').innerHTML =
+    '<button class="btn btn-correct" onclick="markCorrect()">★ Верно! +' + currentQ.q.points + '</button>'+
+    '<button class="btn btn-wrong" onclick="markWrong()">✗ Неверно</button>';
+}
+
+function markCorrect(){
+  scores[currentPlayer] += currentQ.q.points;
+  answered.add(currentQ.q.id);
+  confettiEffect();
+  if(answered.size>=TOTAL){showFinal()}else{goBoard()}
+}
+function markWrong(){
+  answered.add(currentQ.q.id);
+  currentPlayer = currentPlayer===0?1:0;
+  if(answered.size>=TOTAL){showFinal()}else{goBoard()}
+}
+
+// ===== FINAL =====
+function showFinal(){
+  const w = scores[0]>scores[1]?0:scores[0]<scores[1]?1:-1;
+  document.getElementById('finalTitle').style.color = w===-1?'#FDCB6E':(w===0?'#00CEC9':'#FD79A8');
+  document.getElementById('winnerText').textContent = w===-1?'НИЧЬЯ!':('Победила Команда '+(w+1)+'!');
+  document.getElementById('finalScore1').textContent = scores[0];
+  document.getElementById('finalScore2').textContent = scores[1];
+  showScreen('final');
+  confettiEffect();
+}
+
+// ===== RESET =====
+function resetGame(){
+  answered = new Set();
+  scores = [0,0];
+  currentPlayer = 0;
+  currentQ = null;
+  clearTimer();
+  goCover();
+}
+
+// ===== CONFETTI =====
+function confettiEffect(){
+  const c = document.getElementById('confetti');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  const particles = [];
+  const colors = ['#00CEC9','#FD79A8','#FDCB6E','#55EFC4','#FF7675'];
+  for(let i=0;i<100;i++){
+    particles.push({
+      x:Math.random()*c.width,y:Math.random()*c.height-100,
+      vx:(Math.random()-.5)*8,vy:Math.random()*4+2,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      size:Math.random()*6+4,rot:Math.random()*360,rots:(Math.random()-.5)*10
+    });
+  }
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.1;p.rot+=p.rots;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+      ctx.restore();
+    });
+    frame++;if(frame<80)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height);
+  }
+  draw();
+}
+
+// ===== INIT =====
+renderBoard();
+</script>
+</body>
+</html>
